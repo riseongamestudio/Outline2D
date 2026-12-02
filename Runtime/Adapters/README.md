@@ -28,6 +28,12 @@ Tween DOTween lấy outline làm target, nên `DOKill` trên component viền d�
 Màu và alpha tới đúng giá trị cuối, hai `DOBlendableColor` cộng dồn, `DOGradientColor` dừng ở
 màu cuối, `DOKill` trên component dừng tween đang chạy.
 
+## API cho người gọi
+
+Người gọi extension giữ nguyên namespace và tên method. Khi gọi static hoặc dùng
+`using static`, dùng `RiseOn.Outline2D.LitMotion.LitMotionUtils` và
+`RiseOn.Outline2D.DOTween.DOTweenUtils`.
+
 ## Ví dụ
 
 ```csharp

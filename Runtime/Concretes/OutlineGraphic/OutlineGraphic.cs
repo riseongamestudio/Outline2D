@@ -40,21 +40,21 @@ namespace RiseOn.Outline2D {
 
         // The way the shadow falls along the root canvas's axes, the screen's when the canvas is not rotated, whatever this
         // object's rotation.
-        [SerializeField, SectionGroup("Visual/Shadow"), LabelText("Direction"), ShowIf(nameof(IsDirectional))]
+        [SerializeField, SectionGroup("Visual/Shadow"), LabelText("Direction"), ShowIf(nameof(IsDirectional)), Indent]
         protected DirectionExt shadowDirection = new(Direction.Down);
 
         // Distance the shadow falls, in units of the root canvas.
-        [SerializeField, SectionGroup("Visual/Shadow"), LabelText("Distance"), MinValue(0), ShowIf(nameof(IsDirectional))]
+        [SerializeField, SectionGroup("Visual/Shadow"), LabelText("Distance"), MinValue(0), ShowIf(nameof(IsDirectional)), Indent]
         protected float shadowDistance = 8;
 
         // Distance the shadow's edge fades out over, in units of the root canvas. Baked at capture as one blur level, so
         // changing it takes a new capture.
-        [SerializeField, SectionGroup("Visual/Shadow"), LabelText("Softness"), MinValue(0), ShowIf(nameof(IsDirectional))]
+        [SerializeField, SectionGroup("Visual/Shadow"), LabelText("Softness"), MinValue(0), ShowIf(nameof(IsDirectional)), Indent]
         protected float shadowSoftness = 10;
 
         // Distance a spread shadow reaches past the outline, in units of the root canvas; part of the padding, so changing
         // it takes a new capture.
-        [SerializeField, SectionGroup("Visual/Shadow"), LabelText("Spread"), MinValue(0), ShowIf(nameof(IsSpread))]
+        [SerializeField, SectionGroup("Visual/Shadow"), LabelText("Spread"), MinValue(0), ShowIf(nameof(IsSpread)), Indent]
         protected float shadowSpread = 16;
 
         // Masks and RectMask2D above this object clip the outline like the Graphics they clip.
@@ -222,17 +222,17 @@ namespace RiseOn.Outline2D {
 
             // Marking the material dirty is refused inside the canvas update, so a new texture goes straight to the renderer.
             // A new texture has nothing in it until this capture lands, so the outline hides until then.
-            if (RunCapture(source, CanvasToLocal())) {
-                graphic.canvasRenderer.SetTexture(capture.Texture);
-                visible = false;
-            }
+            var (captured, reallocated) = RunCapture(source, CanvasToLocal());
 
-            // An immediate capture has landed already. The canvas refuses new dirt this late, but has not batched yet, so
-            // the quad is rebuilt straight away and shows in this frame.
-            if (!capture.TryUpload()) return;
+            if (reallocated) graphic.canvasRenderer.SetTexture(capture.Texture);
+            if (!captured || reallocated) visible = false;
 
-            visible = true;
-            graphic.RebuildGeometry();
+            // The canvas refuses new dirt this late but has not batched yet. Rebuild here both to show an immediate
+            // capture and to clear stale geometry as soon as a capture confirms there is nothing to draw.
+            var landed = capture.TryUpload();
+
+            if (landed) visible = true;
+            if (landed || !captured || reallocated) graphic.RebuildGeometry();
         }
 
         // One quad over the field. The ring's radius and the field's size ride in uv0.zw, the shadow's offset, softness

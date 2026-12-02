@@ -31,6 +31,11 @@ nguồn vẽ `GraphicSource`; phần chụp và distance field dùng chung với
   sprite, đổi kích thước) thì phải gọi lại `SetTargets`. Nhóm tự đổi hình dạng thì dùng
   `FrameInterval` hoặc `TimeInterval` để chụp lại định kỳ.
 
+Với `FrameInterval` hoặc `TimeInterval`, người gọi không cần đổi danh sách khi mọi target
+bị tắt, hủy hoặc không còn drawable: viền cũ ẩn ngay khi lần chụp đến hạn xác nhận nhóm
+rỗng. Capture vẫn thử lại theo interval, và viền phục hồi khi target vẽ được trở lại.
+Với `OnDemand`, người gọi dùng lại `SetTargets` để yêu cầu capture mới.
+
 ## Hệ tọa độ và thời điểm chụp
 
 Silhouette được chụp trong không gian local của `OutlineGraphic`, nên nhóm phải cứng so với nó từ
@@ -65,53 +70,17 @@ frame chụp.
 
 ## Setting
 
-Chỉnh trong Play mode: xem [Lớp nền](../../README.md#chỉnh-setting-trong-play-mode). Độ dày
-cũng đổi ngay, trong phạm vi vùng đệm của lần chụp trước, rồi kèm một lần chụp lại vì độ dày là
-vùng đệm (và phần nở của bóng `Directional`).
+Người chỉnh viền dùng Inspector hoặc property trên `IOutlineGraphic`; XML doc và
+comment cạnh field mô tả API. Xem [Lớp nền](../../README.md#chỉnh-setting-trong-play-mode)
+để biết thay đổi nào cần chụp lại. Mục *Shadow* vẫn mở và sửa được khi bóng tắt;
+các field phụ thuộc kiểu bóng thụt dưới *Type*.
 
-**Visual**
-
-| Field | Ý nghĩa |
-|---|---|
-| `alphaCutoff` | Texel của texture chính của Graphic có alpha lớn hơn mức này thì thuộc silhouette |
-
-**Visual/Outline**
-
-| Field | Ý nghĩa |
-|---|---|
-| `color` | Màu viền, cũng là `IOutline.Color`; là Color của Graphic tự sinh nên nhân alpha của CanvasGroup như mọi Graphic |
-| `width` | Độ dày theo đơn vị root canvas, xem [Trong Canvas](#trong-canvas); là vùng đệm của lần chụp khi không có bóng, có bóng thì cộng thêm khoảng cách và độ mềm (`Directional`) hoặc khoảng tản (`Spread`) |
-
-**Visual/Shadow**
-
-| Field | Ý nghĩa |
-|---|---|
-| `shadowEnabled` | Ô đánh dấu trên tiêu đề mục: bật bóng. Tắt thì mục không mở được. Mặc định tắt |
-| `shadowColor` | Màu bóng, alpha là độ đục. Mặc định đen, alpha 0.5 |
-| `shadowType` | `Directional` (đổ một hướng) hoặc `Spread` (tản đều mọi phía); setting của kiểu kia bị ẩn. Mặc định `Directional` |
-| `shadowDirection` | `Directional`: hướng bóng đổ theo trục của root canvas (`DirectionExt`). Mặc định xuống |
-| `shadowDistance` | `Directional`: khoảng cách bóng đổ theo đơn vị root canvas. Mặc định 8 |
-| `shadowSoftness` | `Directional`: độ mềm theo đơn vị root canvas, quãng mép bóng mờ dần. Nướng vào lần chụp, một mức blur. Mặc định 10 |
-| `shadowSpread` | `Spread`: khoảng tản theo đơn vị root canvas ra ngoài mép viền. Mặc định 16 |
-
-Bóng `Directional` là của silhouette nở thêm `width`, nên khi nó bật, vùng đệm của lần chụp là
-`width + shadowDistance + shadowSoftness`. Với `Spread`, vùng đệm là `width + shadowSpread`. Vì
-`width` luôn nằm trong vùng đệm, đổi nó luôn phải chụp lại.
-
-**Visual/Advanced**
-
-| Field | Ý nghĩa |
-|---|---|
-| `maskable` | Bật thì viền bị Mask / RectMask2D phía trên cắt như mọi Graphic |
-
-**Performance**
-
-| Field | Ý nghĩa |
-|---|---|
-| `performance` | Profile hiệu năng, như của `OutlineRenderer` (xem [Hiệu năng](../../Performance/README.md)). `Resolution`: khoảng `Resolution²` pixel mỗi lần chụp, kéo từ 64 tới 1024, mặc định 256; bảng đo và cách chọn ở [OutlineRenderer](../OutlineRenderer/README.md#chọn-resolution) |
-
-Màu và material của các Graphic trong nhóm không ảnh hưởng silhouette: Graphic đang mờ đi vẫn
-được viền theo đúng hình của nó.
+Người chọn độ dày và tầm với bóng cần tính cả vùng đệm: tăng chúng làm mỗi texel phủ
+nhiều đơn vị canvas hơn ở cùng `Resolution`. Đổi độ dày luôn cần chụp lại vì độ dày
+thuộc vùng đệm, đồng thời là phần silhouette nở trước blur của bóng `Directional`.
+Người chọn `Resolution` có thể tham khảo [bảng đo Renderer](../OutlineRenderer/README.md#chọn-resolution),
+nhưng bảng đó không đo riêng chi phí chép mesh UI.
+Màu và material của target không đổi silhouette vì capture chỉ đọc alpha texture.
 
 ## Trong Canvas
 
@@ -152,7 +121,8 @@ component. Graphic tắt hoặc chưa có mesh thì bị bỏ qua.
 ## Shader
 
 `OutlineGraphic.shader` (`RiseOn/Outline2D/OutlineGraphic`) là material của Graphic tự sinh. Vành
-viền giống shader của `OutlineRenderer` ([Lớp nền](../../README.md#vành-viền)); phần riêng:
+viền có tâm ramp mép trong ở `d = 0.5`, khác `d = 1` của Renderer. Người kiểm độ dày
+xem [Lớp nền](../../README.md#vành-viền); các điểm tích hợp cần lưu ý:
 
 - Theo cấu trúc của `UI/Default` (đối chiếu với template Canvas của Shader Graph trong Unity 6):
   stencil và `ColorMask` cho Mask, `ZTest [unity_GUIZTestMode]`, clip rect có độ mềm cho

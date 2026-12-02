@@ -28,7 +28,7 @@ Package `com.riseon.outline2d`, namespace `RiseOn.Outline2D`.
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Inspector của component |
-| `com.riseon.utils` 1.0.18 | Tự cài theo `package.json` | `DirectionExt`, hướng của bóng đổ; `[SectionGroup]`, các mục của inspector |
+| `com.riseon.utils` 3.0.0 | Tự cài theo `package.json` | `DirectionExt`, hướng của bóng đổ; `[SectionGroup]`, các mục của inspector |
 | `com.unity.burst` 1.8.29 | Tự cài theo `package.json` | Distance transform và blur của bóng trên worker thread (chất lượng `Exact`) |
 | `com.unity.mathematics` 1.3.3 | Tự cài theo `package.json` | Đổi float sang half trong job |
 | `com.unity.render-pipelines.universal` 17.3.0 | Tự cài theo `package.json` | Shader viền của `OutlineRenderer` (URP), URP Global Settings giữ shader nội bộ |
@@ -44,6 +44,7 @@ project trước. Thiếu Odin thì project báo một lỗi từ `RiseOn.Outlin
 **Registry RiseOn** (khuyên dùng): thêm registry RiseOn với scope `com.riseon` vào
 `Packages/manifest.json`, rồi thêm package:
 
+<!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
@@ -58,6 +59,7 @@ project trước. Thiếu Odin thì project báo một lỗi từ `RiseOn.Outlin
   }
 }
 ```
+<!-- /riseon:self-install -->
 
 **Git URL**: phụ thuộc vẫn lấy theo version từ registry: `com.riseon.utils` lấy từ
 registry RiseOn như ví dụ trên, hoặc cài bằng git URL trước. Rồi *Package Manager → + →
@@ -81,11 +83,13 @@ https://github.com/riseongamestudio/Outline2D.git
 | **Shader** | Shader chụp silhouette và shader jump flood; shader viền nằm cạnh component của nó |
 | **Adapter** | Tween màu viền bằng LitMotion hoặc DOTween, tự bật khi project có thư viện |
 
-Mỗi viền là đúng một component. Thứ vẽ ra viền được sinh lúc chạy trên một GameObject
-con ẩn, không lưu vào scene, và code bên ngoài không biết tới nó. Code bên ngoài chỉ
-chạm `IOutlineRenderer` / `IOutlineGraphic` (`SetTargets` và setting vẽ của loại đó)
-hoặc `IOutline` (màu và profile hiệu năng, chung cho cả hai). Mọi thứ còn lại là
-`internal`.
+Người tích hợp điều khiển viền qua `IOutlineRenderer` / `IOutlineGraphic` (`SetTargets`
+và setting vẽ của từng loại) hoặc `IOutline` (màu và profile chung). Các component,
+`OutlinePerformanceProfile`, enum cấu hình và lớp extension của adapter là API public.
+Người viết lớp mở rộng kế thừa `OutlineRenderer` hoặc `OutlineGraphic` theo mục
+[Mở rộng](#mở-rộng); lớp nền `Outline` public để phục vụ hai component đó.
+GameObject con ẩn vẽ viền và các lớp capture, field, nguồn vẽ là implementation nội bộ,
+không phải điểm truy cập cho code tích hợp.
 
 Việc nặng chỉ xảy ra lúc chụp: vẽ các target vào một mask rồi tính khoảng cách tới
 silhouette cho từng texel và, khi có bóng, độ phủ của bóng. Mặc định chỉ chụp khi đổi

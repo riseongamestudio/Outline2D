@@ -32,6 +32,11 @@ field dùng chung với `OutlineGraphic` ([Field](../../Field/README.md)).
   dùng `FrameInterval` hoặc `TimeInterval` để chụp lại định kỳ. Renderer bị tắt, nằm trên
   GameObject inactive hay có sprite rỗng lúc chụp thì không có trong silhouette lần đó.
 
+Với `FrameInterval` hoặc `TimeInterval`, người gọi không cần đổi danh sách khi mọi target
+bị tắt, hủy hoặc không còn drawable: viền cũ ẩn ngay khi lần chụp đến hạn xác nhận nhóm
+rỗng. Capture vẫn thử lại theo interval, và viền phục hồi khi target vẽ được trở lại.
+Với `OnDemand`, người gọi dùng lại `SetTargets` để yêu cầu capture mới.
+
 ## Hệ tọa độ và thời điểm chụp
 
 Silhouette được chụp trong không gian local của `OutlineRenderer`, không phải của camera. Vì vậy
@@ -68,72 +73,28 @@ không được bảo đảm; khi đó hãy cập nhật vị trí trong `Update
 
 ## Setting
 
-Chỉnh trong Play mode: xem [Lớp nền](../../README.md#chỉnh-setting-trong-play-mode).
+Người chỉnh viền dùng Inspector hoặc property trên `IOutlineRenderer`; XML doc và
+comment cạnh field mô tả API. Xem [Lớp nền](../../README.md#chỉnh-setting-trong-play-mode)
+để biết thay đổi nào cần chụp lại và [Độ dày và bóng theo zoom](#độ-dày-và-bóng-theo-zoom)
+để chọn range. Mục *Shadow* vẫn mở và sửa được khi bóng tắt; các field phụ thuộc kiểu
+bóng thụt dưới *Type*.
 
-**Visual**
+Người chọn ngân sách cần tính cả vùng đệm: range độ dày hoặc tầm với bóng càng lớn thì
+cùng `Resolution` mỗi texel phủ nhiều world hơn. Bộ đệm giữ sẵn theo cạnh lớn nhất,
+nên nhóm rất dẹt không tận dụng hết ngân sách (xem [Field](../../Field/README.md#khung-chụp-theo-ngân-sách-texel)).
+Ở `Resolution` 256, không bóng dùng khoảng 768 KB GPU và 2.1 MB CPU;
+bóng `Directional` dùng khoảng 2.3 MB GPU và 5.8 MB CPU. `Fast` cần thêm
+4.5 MB GPU khi không có bóng `Directional`, 6 MB khi có bóng. Đây là chi phí bộ đệm,
+không phải số đo thời gian render.
 
-| Field | Ý nghĩa |
-|---|---|
-| `alphaCutoff` | Texel của texture target (sprite, hay texture chính của material ở từng submesh) có alpha lớn hơn mức này thì thuộc silhouette |
-| `orthoRange` | Hai mức ortho mà mọi range bên dưới lấy `.x` và `.y`, xem [Độ dày và bóng theo zoom](#độ-dày-và-bóng-theo-zoom) |
-
-**Visual/Outline**
-
-| Field | Ý nghĩa |
-|---|---|
-| `color` | Màu viền, alpha là độ đục; cũng là `IOutline.Color` |
-| `widthRange` | Độ dày theo world ở hai mức ortho. `max(widthRange)` là vùng đệm của lần chụp khi không có bóng; có bóng thì cộng thêm khoảng cách và độ mềm (`Directional`) hoặc khoảng tản (`Spread`) |
-
-**Visual/Shadow**
-
-| Field | Ý nghĩa |
-|---|---|
-| `shadowEnabled` | Ô đánh dấu trên tiêu đề mục: bật bóng. Tắt thì mục không mở được. Mặc định tắt |
-| `shadowColor` | Màu bóng, alpha là độ đục. Mặc định đen, alpha 0.5 |
-| `shadowType` | `Directional` (đổ một hướng) hoặc `Spread` (tản đều mọi phía); setting của kiểu kia bị ẩn. Mặc định `Directional` |
-| `shadowDirection` | `Directional`: hướng bóng đổ theo trục world (`DirectionExt`: trái, phải, lên, xuống, hoặc góc tự chọn). Mặc định xuống |
-| `shadowDistanceRange` | `Directional`: khoảng cách bóng đổ theo world ở hai mức ortho. Mặc định (0.12, 0.48) |
-| `shadowSoftnessRange` | `Directional`: độ mềm theo world ở hai mức ortho, quãng mép bóng mờ dần. Nướng vào lần chụp. Mặc định (0.12, 0.48) |
-| `shadowSpreadRange` | `Spread`: khoảng tản theo world ra ngoài mép viền, ở hai mức ortho. Mặc định (0.15, 0.6) |
-
-Bóng `Directional` là của silhouette nở thêm độ dày viền, nên khi nó bật, vùng đệm của lần chụp là
-`max(widthRange) + max(shadowDistanceRange) + max(shadowSoftnessRange)`, và đổi `widthRange` cũng
-phải chụp lại. Với `Spread`, vùng đệm là `max(widthRange) + max(shadowSpreadRange)`.
-
-**Visual/Advanced**
-
-| Field | Ý nghĩa |
-|---|---|
-| `sortingLayerID` | Sorting Layer của viền, chọn trong danh sách layer của project. Lưu unique ID của layer như renderer lưu `m_SortingLayerID`, nên đổi tên hay đổi thứ tự layer vẫn đúng; ID không còn hợp lệ thì renderer về Default (đã đo) |
-| `sortingOrder` | Order trong layer. Renderer lưu order bằng 16 bit: Inspector kẹp trong −32768…32767 như Inspector của Unity; property `SortingOrder` thì như `Renderer.sortingOrder`, giá trị ngoài khoảng bị cuộn (đã đo: 40000 thành −25536) |
-| `maskInteraction` | Tác dụng của SpriteMask lên viền, như của một sprite |
-
-**Performance**
-
-| Field | Ý nghĩa |
-|---|---|
-| `performance` | Profile hiệu năng, cũng là `IOutline.Performance`: `Resolution`, `Frequency` (kèm `Frames` hoặc `Seconds`), `Quality`, `Latency`. Mặc định 256, `OnDemand`, `Exact`, `Async`. Xem [Hiệu năng](../../Performance/README.md) |
-
-`Resolution` là độ phân giải chụp: một lần chụp có khoảng `Resolution²` pixel (rộng × cao), trải
-theo tỉ lệ của nhóm, kéo từ 64 tới 1024 (4K tới 1M pixel). Cùng giá trị thì cùng chi phí mỗi lần
-chụp, bất kể nhóm to, nhỏ hay dẹt.
-
-Mỗi cạnh của khung chụp tối đa `2·Resolution` (256 là 512): nhóm dẹt tới 4:1 vẫn dùng hết
-`Resolution²` pixel, dẹt hơn thì chụp ít pixel hơn chứ không tốn thêm. Bộ đệm giữ sẵn theo
-đúng cạnh đó: khoảng `12·Resolution²` byte trên GPU (mask R8, field half-float) và
-`33·Resolution²` byte trên CPU; 256 là 768 KB và 2.1 MB, 1024 là 12 MB và 33 MB. Khi bóng
-`Directional` bật, field có bốn kênh half-float (cả mảng job lẫn bản CPU của texture) và thêm ba
-mặt phẳng blur nửa độ phân giải: khoảng `36·Resolution²` byte trên GPU và `93·Resolution²` byte
-trên CPU; 256 là 2.3 MB và 5.8 MB, 1024 là 36 MB và 93 MB. `Fast` cần thêm ba render target,
-`72·Resolution²` byte GPU (`96·Resolution²` khi có bóng `Directional`), tức 4.5 MB (6 MB) ở 256
-(xem [Field](../../Field/README.md#khung-chụp-theo-ngân-sách-texel)).
-
-Màu và alpha của các renderer trong nhóm không ảnh hưởng silhouette: sprite đang mờ đi vẫn được
-viền theo đúng hình của nó.
+Người gán sorting cần lưu ý: ID layer không còn hợp lệ được renderer đưa về Default;
+`SortingOrder` ngoài miền 16 bit bị cuộn như `Renderer.sortingOrder`, còn Inspector kẹp
+trong miền hợp lệ. Màu và alpha của target không đổi silhouette vì capture chỉ đọc
+alpha texture.
 
 ## Chọn Resolution
 
-Đo trên một nhóm cỡ cái áo (3.5 × 3 world, vùng đệm 0.2) trong OrganiCat, render 1080 × 1920.
+Người chọn độ phân giải có thể tham khảo phép đo nhóm sprite 3.5 × 3 world, vùng đệm 0.2, render 1080 × 1920.
 Lệch mép là độ dịch trung bình của mép viền so với bản 1024, tính bằng pixel màn hình;
 distance transform và upload đo trong Editor (Ryzen 9, Burst).
 
@@ -207,8 +168,9 @@ material ở submesh đó; submesh mà material không có texture chính thì b
 ## Shader
 
 `OutlineRenderer.shader` (`RiseOn/Outline2D/OutlineRenderer`), viết cho URP (tag
-`UniversalPipeline`), là material của `SpriteRenderer` trên con ẩn. Vành viền giống shader của
-`OutlineGraphic` ([Lớp nền](../../README.md#vành-viền)); phần riêng:
+`UniversalPipeline`), là material của `SpriteRenderer` trên con ẩn. Người kiểm mép trong
+cần dùng mốc `d = 1`, khác mốc `d = 0.5` của Graphic
+([Lớp nền](../../README.md#vành-viền)); các điểm tích hợp cần lưu ý:
 
 - Field là texture của sprite, `SpriteRenderer` đưa vào `_MainTex`. Kích thước field nằm trong
   `_FieldSize` trên material riêng của component, không trông vào `_MainTex_TexelSize`.

@@ -12,14 +12,9 @@ outline.Performance = HasSkeleton(targets) ? animatedProfile : stillProfile;
 outline.SetTargets(targets);
 ```
 
-| Field | Giá trị | Ý nghĩa |
-|---|---|---|
-| `Resolution` | 64–1024, mặc định 256 | Một lần chụp có khoảng `Resolution²` texel, trải theo tỉ lệ của nhóm. Cách chọn ở [OutlineRenderer](../Concretes/OutlineRenderer/README.md#chọn-resolution) |
-| `Frequency` | `OnDemand` (mặc định), `FrameInterval`, `TimeInterval` | Khi nào chụp lại ngoài lúc đổi nhóm hay đổi setting |
-| `Frames` | từ 1, mặc định 1 | Số frame giữa hai lần bắt đầu chụp, với `FrameInterval`; 1 là mỗi frame |
-| `Seconds` | từ 0, mặc định 0.1 | Số giây thực (không theo `Time.timeScale`) giữa hai lần bắt đầu chụp, với `TimeInterval` |
-| `Quality` | `Exact` (mặc định), `Fast` | Cách dựng field: chính xác trên CPU hay jump flood trên GPU |
-| `Latency` | `Async` (mặc định), `Immediate` | Rải việc của một lần chụp qua vài frame, hay làm hết trong frame chụp |
+Người cấu hình xem XML doc của `OutlinePerformanceProfile` để tra field và giá trị;
+phần dưới giúp chọn tổ hợp theo chi phí và độ trễ. Trong Inspector, `Frames` hoặc
+`Seconds` chỉ hiện dưới lựa chọn tần suất tương ứng và thụt vào một cấp.
 
 `OutlinePerformanceProfile.Default` là 256, `OnDemand`, `Exact`, `Async`: cấu hình cho nhóm đứng
 yên. Struct tạo bằng `new` có `Resolution` 0 (được nâng lên mức thấp nhất, 32² texel) và `Frames` 0
@@ -52,7 +47,7 @@ Ba trục độc lập với nhau; tổ hợp nào cũng ra viền đúng, chỉ
 ## Đo trên máy thật
 
 Samsung Galaxy A30s (Exynos 7904, Mali-G71 MP2, OpenGL ES 3), màn 720 × 1560, 60 fps có vsync,
-Development Build. Nhóm là skeleton Spine con mèo ở level 4 của OrganiCat, cỡ khoảng 2 × 1.3 world,
+Development Build. Workload là một nhóm mesh skeleton Spine cỡ khoảng 2 × 1.3 world,
 viền có bóng (ba mức). Mỗi dòng là 240 frame sau 40 frame làm nóng; với `OnDemand`, `SetTargets`
 được gọi lại mỗi 30 frame để có lần chụp mà đo.
 
@@ -63,7 +58,8 @@ viền có bóng (ba mức). Mỗi dòng là 240 frame sau 40 frame làm nóng; 
 - *Chụp* là marker `Outline2D.Capture` (main thread), trung bình mỗi frame / lớn nhất, ms. Với
   `Fast` + `Immediate` nó gồm cả việc ghi mọi lượt GPU; với `Fast` + `Async` chỉ gồm phần ở frame
   đầu, hai phần sau nằm dưới marker `Outline2D.Flood`, không có trong bảng.
-- Cái giỏ đan (một nhóm sprite) cho số gần như trùng, nên không chép lại.
+- Số liệu thuộc workload và thiết bị này; người tích hợp cần đo lại trên nội dung của mình.
+  Bản ghi không có số renderer, submesh hoặc vertex nên không đủ dựng lại fixture giống hệt.
 
 **`Resolution` 256**
 

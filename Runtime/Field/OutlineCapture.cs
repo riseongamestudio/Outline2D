@@ -60,8 +60,10 @@ namespace RiseOn.Outline2D {
         /// <summary>The frame of the field on the texture, once one has landed.</summary>
         public OutlineFrame Frame { get; private set; }
 
-        /// <summary>The field: distance in R, the shadow's blur levels in G, B and A when allocated for a shadow; a new<br/>
-        /// texture only after <see cref="Allocate"/> returns true.</summary>
+        /// <summary>
+        /// The field holds distance in R and the shadow's blur levels in G, B and A when allocated for a shadow.<br/>
+        /// The texture changes only when <see cref="Allocate"/> returns true.
+        /// </summary>
         public Texture2D Texture => field?.Texture;
 
         /// <summary>
@@ -133,9 +135,10 @@ namespace RiseOn.Outline2D {
         /// <summary>
         /// Captures the source in the owner's local space, its bounds padded by a local distance, and bakes up to three shadow blur levels: the silhouette grown by a local distance, then blurred to a softness (the distance it fades out over), also local.<br/>
         /// The buffers must be allocated, for a shadow when there are levels.<br/>
-        /// Immediate, the field is ready for <see cref="TryUpload"/> before this returns.
+        /// Immediate, the field is ready for <see cref="TryUpload"/> before this returns.<br/>
+        /// Returns false when the source has no drawable bounds or the owner has a collapsed scale.
         /// </summary>
-        public void Run(IMaskSource source, Component owner, float padding, float cutoff, Vector3 shadowSoftness, Vector3 shadowGrowth, int shadowLevels) {
+        public bool Run(IMaskSource source, Component owner, float padding, float cutoff, Vector3 shadowSoftness, Vector3 shadowGrowth, int shadowLevels) {
             using var _ = captureMarker.Auto();
 
             var worldToLocal = owner.transform.worldToLocalMatrix;
@@ -147,7 +150,7 @@ namespace RiseOn.Outline2D {
             // A collapsed scale, or nothing left to draw: no outline until the next restart or interval.
             if (!float.IsFinite(padding) || !source.TryGetBounds(worldToLocal, out var min, out var max)) {
                 stage = Stage.None;
-                return;
+                return false;
             }
 
             var frame = OutlineFrame.Fit(min, max, padding, budget, mask.Size);
@@ -171,14 +174,31 @@ namespace RiseOn.Outline2D {
                 flood.Seed(cmd, mask, frame);
                 RecordSteps(immediate ? stepCount : StepsPerFrame());
 
-                return;
+                return true;
             }
 
             // Set first: without asynchronous readback, or immediate, the data comes back before Capture returns.
             stage = Stage.Readback;
-            mask.Capture(source, worldToLocal, frame, cutoff, immediate, (data, rowBytes, pixelBytes) => OnMask(owner, captured, frame, sigmas, growths, levels, data, rowBytes, pixelBytes));
+            mask.Capture(source, worldToLocal, frame, cutoff, immediate, (data, rowBytes, pixelBytes) => OnMask(this, owner, captured, frame, sigmas, growths, levels, data, rowBytes, pixelBytes));
 
             if (immediate && stage is Stage.Transform) field.Complete();
+
+            return true;
+
+            static void OnMask(OutlineCapture context, Component owner, int captured, OutlineFrame frame, Vector3 sigmas, Vector3 growths, int levels, NativeArray<byte> data, int rowBytes, int pixelBytes) {
+                // Newer targets, or the owner is gone: this capture no longer matters.
+                if (captured != context.version || context.stage is not Stage.Readback || context.field == null) return;
+
+                if (!data.IsCreated) {
+                    Debug.LogWarning($"{owner.GetType().Name} {owner.name}: silhouette readback failed, outline skipped.", owner);
+                    context.stage = Stage.None;
+                    return;
+                }
+
+                context.pending = frame;
+                context.field.Schedule(data, rowBytes, pixelBytes, frame, sigmas, growths, levels);
+                context.stage = Stage.Transform;
+            }
         }
 
         /// <summary>
@@ -248,21 +268,6 @@ namespace RiseOn.Outline2D {
             cmd?.Release();
             flood = null;
             cmd = null;
-        }
-
-        private void OnMask(Component owner, int captured, OutlineFrame frame, Vector3 sigmas, Vector3 growths, int levels, NativeArray<byte> data, int rowBytes, int pixelBytes) {
-            // Newer targets, or the owner is gone: this capture no longer matters.
-            if (captured != version || stage is not Stage.Readback || field == null) return;
-
-            if (!data.IsCreated) {
-                Debug.LogWarning($"{owner.GetType().Name} {owner.name}: silhouette readback failed, outline skipped.", owner);
-                stage = Stage.None;
-                return;
-            }
-
-            pending = frame;
-            field.Schedule(data, rowBytes, pixelBytes, frame, sigmas, growths, levels);
-            stage = Stage.Transform;
         }
     }
 }

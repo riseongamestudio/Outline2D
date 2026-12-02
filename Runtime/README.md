@@ -73,25 +73,29 @@ Inspector có ô *Shader* (kèm nút *Default*), rồi hai mục *Visual* và *P
 của `com.riseon.utils`, cùng thanh và khung với trang settings của mọi pack RiseOn. Trong *Visual*,
 ngưỡng alpha đứng đầu vì cả vành lẫn bóng đều theo silhouette (với `OutlineRenderer`, `orthoRange`
 đứng ngay sau vì vành và bóng dùng chung), rồi tới ba mục con *Outline*, *Shadow* và *Advanced*
-(sorting và mask, gập sẵn). *Shadow* có ô tick bật bóng trên thanh: tắt thì mục khóa đóng, tick thì
-mục mở ra. Nhãn trong mục bỏ tiền tố của mục (*Color*, không phải *Shadow Color*). *Performance* gập
+(sorting và mask, gập sẵn). Người chỉnh *Shadow* dùng ô tick để bật bóng;
+mục vẫn gập/mở và sửa cấu hình được khi bóng tắt. Nhãn trong mục bỏ tiền tố của mục (*Color*, không phải *Shadow Color*). *Performance* gập
 sẵn, và được đặt thứ tự để luôn đứng cuối, kể cả khi lớp con thêm nhóm, vì Inspector vẽ field của lớp
 cha trước.
 
 ## Vành viền
 
-Hai shader viền vẽ cùng một vành. Field lưu khoảng cách từ tâm texel tới tâm texel silhouette
-gần nhất, nên mép thật của silhouette nằm ở 0.5 và mọi texel bên trong silhouette đều là 0.
-Vành chạy từ 0.5 tới độ dày cộng 0.5. Mép ngoài luôn mềm đúng khoảng một pixel màn hình dù
-zoom bao nhiêu. Mép trong mềm nhiều nhất một texel: bên trong không có khoảng cách nào cho biết
-gần hay xa mép, nên nếu mép trong cũng mềm cả một pixel thì khi zoom xa (một pixel phủ hơn một
-texel) cả lòng silhouette bị phủ một lớp màu viền mờ. Nhờ vậy vành không bao giờ phủ lên
-silhouette và quad vẽ đè lên target được; cái giá là khi zoom xa, mép trong sắc hơn mép ngoài.
+Người kiểm mép viền cần phân biệt hai shader: field lưu khoảng cách `d` từ tâm texel tới
+tâm texel silhouette gần nhất, còn mép silhouette lý tưởng nằm ở `d = 0.5`.
+`OutlineRenderer` đặt tâm ramp mép trong ở `d = 1` (`d - 1.0`);
+`OutlineGraphic` đặt ở `d = 0.5` (`d - 0.5`). Cả hai đặt tâm ramp mép ngoài ở
+bán kính viền cộng 0.5, nên vành của Renderer hẹp hơn nửa texel về phía trong.
+Người chọn `Resolution` phải tính khác biệt này khi đánh giá viền mỏng hoặc zoom sát.
+
+Mép ngoài mềm theo một pixel màn hình; mép trong giới hạn độ rộng ramp ở một texel.
+Trong silhouette mọi khoảng cách đều bằng 0, nên giới hạn này giữ màu viền khỏi phủ
+lên lòng silhouette khi một pixel màn hình phủ nhiều texel. Khi zoom xa, người xem
+vì thế có thể thấy mép trong sắc hơn mép ngoài.
 
 Độ rộng khử răng cưa lấy từ đạo hàm của UV (số texel trên một pixel màn hình), **không** lấy
 `fwidth` của khoảng cách. Ở mép quad, GPU tính đạo hàm theo khối 2×2 pixel, có pixel phụ nằm
 ngoài quad và đọc phải texel rác ngoài khung chụp; `fwidth(d)` khi đó phình to và mép quad
-hiện một hàng chấm mờ (đã gặp trên cả D3D12 lẫn OpenGL ES). Khoảng cách không thể đổi nhanh
+có thể hiện một hàng chấm mờ trên D3D12 và OpenGL ES. Khoảng cách không thể đổi nhanh
 hơn một texel trên một texel, nên texel trên pixel là độ rộng đúng.
 
 ## Bóng đổ
@@ -127,8 +131,8 @@ chính các target. Quad vì thế vẫn vẽ đè lên target được, và bó
 - Điểm bóng cần đọc mà nằm ngoài khung chụp thì không có bóng: texel ngoài khung là rác của lần
   chụp trước. Vùng đệm của khung đã chứa độ dày, khoảng cách và độ mềm lớn nhất, nên điều này chỉ
   cắt đuôi bóng khi bóng với xa hơn vùng đệm của lần chụp đang hiện.
-- Bóng bật bằng ô đánh dấu trên tiêu đề mục *Shadow* (`ShadowEnabled`); tắt thì mục gập không mở
-  được. Bóng tắt thì chi phí như viền không bóng: không chạy blur, field chỉ có một kênh, và
+- Người chỉnh bóng dùng ô đánh dấu trên tiêu đề mục *Shadow* (`ShadowEnabled`);
+  khi tắt vẫn mở mục và sửa cấu hình được. Bóng tắt thì chi phí như viền không bóng: không chạy blur, field chỉ có một kênh, và
   material dùng biến thể shader không có bóng (mỗi kiểu bóng có keyword riêng, `_SHADOW` và
   `_SHADOW_SPREAD`; `multi_compile_local` vì material được tạo lúc chạy, `shader_feature` sẽ bị bỏ
   khỏi bản build). Alpha của màu bóng chỉ là độ đục, nên tween alpha về 0 không đổi field. Bật hay

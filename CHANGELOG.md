@@ -4,6 +4,44 @@ Mọi thay đổi đáng kể của `com.riseon.outline2d` được ghi ở đâ
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
 [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [Unreleased]
+
+### Sửa
+
+- Người bảo trì dùng cùng revision tooling cho launcher, lint và release; validator kiểm meta/GUID ở gốc plugin `.androidlib`.
+
+### Đồng bộ chung
+
+- Người bảo trì dùng launcher, checklist và workflow lint/release cùng revision UPM có kiểm SHA/digest. Dev chạy `python tools/riseon.py check` theo CONTRIBUTING; repo nguồn giữ tooling ngoài archive package.
+
+- Người dùng tra repository nguồn từ metadata package và cài đúng version của manifest trong ví dụ README. Người bảo trì kiểm bytes C# trong worktree, Git blob và archive trước khi phát hành; version giữ nguyên tới bước phát hành.
+
+### Đổi (phá tương thích)
+
+- Người gọi static hoặc dùng `using static` đổi `LitMotionAdapter` thành `LitMotionUtils`
+  trong namespace `RiseOn.Outline2D.LitMotion`, và `DOTweenAdapter` thành `DOTweenUtils`
+  trong namespace `RiseOn.Outline2D.DOTween`. Lời gọi extension giữ nguyên tên method và
+  namespace. GUID script giữ nguyên; không cần chuyển dữ liệu scene/prefab cho đổi tên này.
+- Người tích hợp cần `com.riseon.utils` tối thiểu 3.0.0. Khi dùng bản local trước phát hành,
+  trỏ `file:` tới Utils Core đã bàn giao; bản 3.0.0 là minimum cho đợt phát hành kế tiếp.
+  Utils 3 có thay đổi API riêng; đối chiếu CHANGELOG của Utils khi nâng project.
+
+### Sửa
+
+- Với `FrameInterval` và `TimeInterval`, cả Renderer và Graphic ẩn output cũ ngay khi
+  capture xác nhận nhóm không còn drawable hoặc scale của owner sụp về 0; capture vẫn
+  thử lại theo interval và phục hồi khi nhóm vẽ được trở lại.
+- Người chỉnh Inspector thấy các field phụ thuộc Frequency và kiểu bóng thụt vào một cấp;
+  mục Shadow vẫn mở và sửa được khi bóng tắt nhờ minimum Utils mới.
+- Người đọc tài liệu thấy rõ API public và điểm mở rộng, khác biệt mép trong Renderer
+  (`d - 1.0`) với Graphic (`d - 0.5`), workload đo độc lập và giới hạn tái lập.
+  README con giữ hợp đồng và lưu ý tích hợp thay cho các bảng lặp declaration.
+- Người đọc IntelliSense thấy XML doc theo ý trọn vẹn; helper capture và blur chỉ phục vụ
+  một hàm nằm cuối caller dưới dạng static local function với context tường minh khi cần.
+  `Matches` dùng thân khối, giữ nguyên phép tính.
+- Người đọc source thấy comment và biến nội bộ dùng chính tả Mỹ (`neighbor`); thuật toán
+  shader giữ nguyên.
+
 ## [2.0.2] - 2026-11-20
 
 ### Đổi

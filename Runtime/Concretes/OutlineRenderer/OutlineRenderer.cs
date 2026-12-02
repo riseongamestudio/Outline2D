@@ -51,21 +51,21 @@ namespace RiseOn.Outline2D {
 
         // The way the shadow falls along the world axes, the screen's when the camera is not rotated, whatever the group's
         // rotation or flip.
-        [SerializeField, SectionGroup("Visual/Shadow"), LabelText("Direction"), ShowIf(nameof(IsDirectional))]
+        [SerializeField, SectionGroup("Visual/Shadow"), LabelText("Direction"), ShowIf(nameof(IsDirectional)), Indent]
         protected DirectionExt shadowDirection = new(Direction.Down);
 
         // World distance the shadow falls at the two ends of orthoRange.
-        [SerializeField, SectionGroup("Visual/Shadow"), LabelText("Distance Range"), ShowIf(nameof(IsDirectional))]
+        [SerializeField, SectionGroup("Visual/Shadow"), LabelText("Distance Range"), ShowIf(nameof(IsDirectional)), Indent]
         protected Vector2 shadowDistanceRange = new(.12f, .48f);
 
         // World distance the shadow's edge fades out over at the two ends of orthoRange. Baked at capture as three blur
         // levels, at the two ends of orthoRange and one zoom between, so changing it takes a new capture.
-        [SerializeField, SectionGroup("Visual/Shadow"), LabelText("Softness Range"), MinValue(0), ShowIf(nameof(IsDirectional))]
+        [SerializeField, SectionGroup("Visual/Shadow"), LabelText("Softness Range"), MinValue(0), ShowIf(nameof(IsDirectional)), Indent]
         protected Vector2 shadowSoftnessRange = new(.12f, .48f);
 
         // World distance a spread shadow reaches past the outline at the two ends of orthoRange; part of the padding, so
         // changing it takes a new capture.
-        [SerializeField, SectionGroup("Visual/Shadow"), LabelText("Spread Range"), MinValue(0), ShowIf(nameof(IsSpread))]
+        [SerializeField, SectionGroup("Visual/Shadow"), LabelText("Spread Range"), MinValue(0), ShowIf(nameof(IsSpread)), Indent]
         protected Vector2 shadowSpreadRange = new(.15f, .6f);
 
         [SerializeField, SectionGroup("Visual/Advanced", Foldable = true, Closed = true), ValueDropdown(nameof(SortingLayers))]
@@ -215,7 +215,7 @@ namespace RiseOn.Outline2D {
 
         // The three blur levels are three zooms: the two ends of orthoRange and one between, each grown by the outline's
         // width and blurred to the shadow's softness at that zoom, for the shader to blend by zoom. The one between is
-        // where the softness is the geometric mean of the ends, so that neighbouring levels are at most twice apart in
+        // where the softness is the geometric mean of the ends, so that neighboring levels are at most twice apart in
         // softness for a range up to 4:1, which keeps them close where the shader's logit blend is only approximate
         // (corners, thin parts); the sharper end is taken as no less than a sixteenth of the softer for the mean, so an
         // end at 0 still gets a level between.
@@ -276,7 +276,9 @@ namespace RiseOn.Outline2D {
 
                 context.capturedLevels = new Vector4(context.MiddleZoom, 0, 0, context.BlurLevels > 0 ? 1 : 0);
 
-                if (context.RunCapture(context.source, 1 / worldPerLocal)) context.Hide();
+                var (captured, reallocated) = context.RunCapture(context.source, 1 / worldPerLocal);
+
+                if (!captured || reallocated) context.Hide();
             }
 
             // A sprite over the frame's texels from the first center to the last: its corners sit on texel centers, so

@@ -130,17 +130,17 @@ namespace RiseOn.Outline2D {
         }
 
         // Runs the due capture with the current settings, scaled from the subclass's units into this transform's by
-        // toLocal: the frame padded by the width, the shadow's levels grown and blurred as set. True when it took a new
-        // field texture, which whatever shows the last field does not point at.
-        private protected bool RunCapture(IMaskSource source, float toLocal) {
+        // toLocal: the frame padded by the width, the shadow's levels grown and blurred as set. The result distinguishes an
+        // empty source from a new field texture, either of which invalidates the displayed outline.
+        private protected (bool captured, bool reallocated) RunCapture(IMaskSource source, float toLocal) {
             lastInputs = CaptureInputs;
 
             var reallocated = capture.Allocate(performance.Resolution * performance.Resolution, lastInputs.shadowLevels > 0);
 
-            capture.Run(source, this, lastInputs.width * toLocal, alphaCutoff
+            var captured = capture.Run(source, this, lastInputs.width * toLocal, alphaCutoff
               , lastInputs.shadowSoftness * toLocal, lastInputs.shadowGrowth * toLocal, lastInputs.shadowLevels);
 
-            return reallocated;
+            return (captured, reallocated);
         }
 
         // Tuning in the inspector while playing: what needs no new capture shows at once; cutoff, resolution, quality,

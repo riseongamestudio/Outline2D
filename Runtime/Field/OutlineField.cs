@@ -149,25 +149,25 @@ namespace RiseOn.Outline2D {
                   , blurSize = context.blurSize
                   , levels = levels
                 }.Schedule(frame.Height, 8, blurColumns);
+
+                // Three box passes whose variances add up to sigma², the widths picked as in "Fast almost-Gaussian filtering"
+                // (Kutskir): each pass is a running sum, so a level costs the same however soft it is. As radii.
+                static int3 BoxRadii(float sigma) {
+                    const int Passes = 3;
+
+                    if (sigma < .5f) return int3.zero;
+
+                    var ideal = math.sqrt(12 * sigma * sigma / Passes + 1);
+                    var lower = (int)math.floor(ideal);
+
+                    if (lower % 2 == 0) --lower;
+
+                    var upper = lower + 2;
+                    var below = (int)math.round((12 * sigma * sigma - Passes * lower * lower - 4 * Passes * lower - 3 * Passes) / (-4f * lower - 4));
+
+                    return new int3(0 < below ? lower : upper, 1 < below ? lower : upper, 2 < below ? lower : upper) / 2;
+                }
             }
-        }
-
-        // Three box passes whose variances add up to sigma², the widths picked as in "Fast almost-Gaussian filtering"
-        // (Kutskir): each pass is a running sum, so a level costs the same however soft it is. As radii.
-        private static int3 BoxRadii(float sigma) {
-            const int Passes = 3;
-
-            if (sigma < .5f) return int3.zero;
-
-            var ideal = math.sqrt(12 * sigma * sigma / Passes + 1);
-            var lower = (int)math.floor(ideal);
-
-            if (lower % 2 == 0) --lower;
-
-            var upper = lower + 2;
-            var below = (int)math.round((12 * sigma * sigma - Passes * lower * lower - 4 * Passes * lower - 3 * Passes) / (-4f * lower - 4));
-
-            return new int3(0 < below ? lower : upper, 1 < below ? lower : upper, 2 < below ? lower : upper) / 2;
         }
 
         /// <summary>Waits for the scheduled jobs on this thread, so <see cref="TryUpload"/> succeeds at once.</summary>
@@ -439,29 +439,29 @@ namespace RiseOn.Outline2D {
             Box(spare, line, length, radii.y);
             Box(line, spare, length, radii.z);
             NativeArray<float>.Copy(spare, line, length);
-        }
 
-        // A running sum over 2r + 1 texels: the window gains one texel and loses one per step.
-        private static void Box(NativeArray<float> src, NativeArray<float> dst, int length, int radius) {
-            if (radius <= 0) {
-                NativeArray<float>.Copy(src, dst, length);
-                return;
-            }
+            // A running sum over 2r + 1 texels: the window gains one texel and loses one per step.
+            static void Box(NativeArray<float> src, NativeArray<float> dst, int length, int radius) {
+                if (radius <= 0) {
+                    NativeArray<float>.Copy(src, dst, length);
+                    return;
+                }
 
-            var sum = 0f;
+                var sum = 0f;
 
-            for (var i = 0; i <= radius && i < length; ++i) sum += src[i];
+                for (var i = 0; i <= radius && i < length; ++i) sum += src[i];
 
-            var norm = 1f / (2 * radius + 1);
+                var norm = 1f / (2 * radius + 1);
 
-            for (var i = 0; i < length; ++i) {
-                dst[i] = sum * norm;
+                for (var i = 0; i < length; ++i) {
+                    dst[i] = sum * norm;
 
-                var enter = i + radius + 1;
-                var leave = i - radius;
+                    var enter = i + radius + 1;
+                    var leave = i - radius;
 
-                if (enter < length) sum += src[enter];
-                if (leave >= 0) sum -= src[leave];
+                    if (enter < length) sum += src[enter];
+                    if (leave >= 0) sum -= src[leave];
+                }
             }
         }
     }

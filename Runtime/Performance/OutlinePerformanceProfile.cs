@@ -16,11 +16,11 @@ namespace RiseOn.Outline2D {
         public OutlineFrequency Frequency;
 
         /// <summary>Frames between the starts of two captures under <see cref="OutlineFrequency.FrameInterval"/>, at least 1.</summary>
-        [ShowIf(nameof(Frequency), OutlineFrequency.FrameInterval), MinValue(1)]
+        [ShowIf(nameof(Frequency), OutlineFrequency.FrameInterval), Indent, MinValue(1)]
         public int Frames;
 
         /// <summary>Seconds of real time between the starts of two captures under <see cref="OutlineFrequency.TimeInterval"/>.</summary>
-        [ShowIf(nameof(Frequency), OutlineFrequency.TimeInterval), MinValue(0), SuffixLabel("s", true)]
+        [ShowIf(nameof(Frequency), OutlineFrequency.TimeInterval), Indent, MinValue(0), SuffixLabel("s", true)]
         public float Seconds;
 
         public OutlineQuality Quality;

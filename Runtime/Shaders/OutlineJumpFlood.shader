@@ -1,7 +1,7 @@
 // The GPU field build of OutlineQuality.Fast, drawn only through a CommandBuffer, never by a camera, so it carries no
 // pipeline tag. Every pass draws a quad over the frame, the bottom-left _JumpFrame.xy texels of _JumpFrame.w-sized
 // targets, and works in texel indices of that frame. Seed: silhouette texels of the mask point at themselves, the rest
-// at nowhere. Jump: each texel keeps the nearest of the seeds it and its eight neighbours _JumpStep away point at.
+// at nowhere. Jump: each texel keeps the nearest of the seeds it and its eight neighbors _JumpStep away point at.
 // Resolve: the distance to that seed in texels in R, as the exact build writes it, and in G, B and A each shadow
 // level's coverage, the silhouette grown by _JumpGrowths and faded over _JumpSigmas as a Gaussian blur fades a
 // straight edge.
@@ -90,11 +90,11 @@ Shader "Hidden/RiseOn/Outline2D/JumpFlood"
                 {
                     for (int x = -1; x <= 1; ++x)
                     {
-                        float2 neighbour = index + float2(x, y) * _JumpStep;
+                        float2 neighbor = index + float2(x, y) * _JumpStep;
 
-                        if (any(neighbour < 0) || any(neighbour >= _JumpFrame.xy)) continue;
+                        if (any(neighbor < 0) || any(neighbor >= _JumpFrame.xy)) continue;
 
-                        float2 seed = Fetch(neighbour).xy;
+                        float2 seed = Fetch(neighbor).xy;
                         float2 toSeed = seed - index;
                         float distance = dot(toSeed, toSeed);
 

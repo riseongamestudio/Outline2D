@@ -27,7 +27,8 @@ Tần suất `FrameInterval` và `TimeInterval` làm lần chụp tới đến h
 Tính từ lúc bắt đầu chứ không từ lúc hiện, nên độ trễ của `Async` không cộng vào chu kỳ: chụp vẫn
 đều mỗi khoảng, mỗi kết quả hiện sau lúc bắt đầu của nó một độ trễ. Khoảng ngắn hơn độ trễ thì các
 lần chụp chạy nối nhau, chu kỳ thành độ trễ. Với tần suất có khoảng, nhóm không còn gì để vẽ (bounds
-rỗng) không dừng hẳn mà được thử lại ở khoảng sau.
+rỗng) làm component ẩn sprite hoặc xóa quad cũ ngay trong lượt capture đó,
+rồi thử lại ở khoảng sau. Người gọi không cần gán lại target để phục hồi dưới interval.
 
 Khung của field đang hiện và khung của lần chụp đang chạy được giữ riêng: component dựng quad
 theo khung đã upload, không bao giờ theo khung mà texture chưa có.
@@ -66,7 +67,7 @@ và tính bounds của cả nhóm trong không gian local của component viền
 
 Một CommandBuffer chạy ngoài vòng render của camera: viewport là góc dưới trái, view là
 `worldToLocalMatrix` của component viền, projection là ortho theo quy ước Unity (không qua
-`GL.GetGPUProjectionMatrix`, nếu không D3D lật Y hai lần, bài học của Wipe2D), rồi mỗi target
+`GL.GetGPUProjectionMatrix`, vì áp thêm phép đổi đó sẽ lật Y hai lần trên D3D), rồi mỗi target
 một lần vẽ với shader mask. Không cần Renderer Feature, không phụ thuộc camera nào.
 
 Đọc về bằng `RequestAsyncReadback` đúng góc đó. Trên D3D11 dữ liệu trả về hàng 0 là đáy
@@ -76,10 +77,9 @@ thread chờ GPU vẽ xong mask) rồi xếp lịch transform. Riêng `Immediate
 field upload được ngay trong frame chụp; máy không có readback bất đồng bộ mà độ trễ là `Async` thì
 các job vẫn chạy song song như thường.
 
-Trên OpenGL ES, riêng việc yêu cầu đọc về tốn 1–2 ms trên render thread
-(`Gfx.RequestAsyncReadbackData`, đo trên PowerVR GM9446), không chạm main thread. Đã thử đợi
-một frame sau khi vẽ mask mới yêu cầu: chi phí không giảm mà viền hiện chậm thêm một frame,
-nên đọc về vẫn nằm chung CommandBuffer với lúc vẽ.
+Người đo độ trễ trên OpenGL ES cần tính cả chi phí yêu cầu readback trên render thread:
+`Gfx.RequestAsyncReadbackData` đo được 1–2 ms trên PowerVR GM9446, không nằm trên main thread.
+Capture ghi yêu cầu đọc về chung CommandBuffer với lúc vẽ để không thêm một frame chờ.
 
 ## Exact: distance transform trên CPU
 
@@ -112,7 +112,7 @@ trên OpenGL ES 3.0, không cần compute shader:
   thêm một bước 1 nữa (JFA+1) để sửa những texel mà các bước chia đôi bỏ sót. Khung 512 cạnh là 10
   bước. Hai target thay phiên đọc và ghi.
 - **Resolve.** Khoảng cách từ texel tới seed của nó vào R, cùng đơn vị texel như `Exact`. So với
-  `Exact` trên silhouette cái giỏ đan của OrganiCat: lệch lớn nhất 0.06 texel trên cả khung, tức chỉ
+  `Exact` trên silhouette nhóm sprite có nhiều khe hẹp: lệch lớn nhất 0.06 texel trên cả khung, tức chỉ
   là làm tròn half-float.
 - **Copy.** Kết quả render vào target cùng định dạng field rồi `CopyTexture` cả texture sang
   texture field. Chép cả texture chứ không một vùng, nên không phụ thuộc API lưu hàng từ trên hay
@@ -122,7 +122,7 @@ Bóng của `Fast` không blur. Độ phủ của mỗi mức tính thẳng từ
 làm với một cạnh thẳng: mép silhouette nở theo độ dày (mép thật ở 0.5 texel), rồi qua hàm logistic
 `1 / (1 + e^(-1.702·x))`, khớp với hàm phân phối chuẩn, theo độ lệch chuẩn của mức đó. Ở cạnh thẳng
 hai bản gần như trùng. Chỗ khác là các khe và góc lõm hẹp hơn độ mềm: blur thật lấp chúng, còn cách
-này coi mỗi điểm như đứng trước một cạnh thẳng nên vẫn để lộ khe. Trên cái giỏ đan, độ phủ lệch
+này coi mỗi điểm như đứng trước một cạnh thẳng nên vẫn để lộ khe. Trên nhóm sprite có nhiều khe hẹp đã đo, độ phủ lệch
 trung bình 0.007 nhưng tới 0.42 trong các khe giữa nan; trên màn hình không thấy vì vành viền phủ
 gần hết các khe đó.
 
@@ -147,7 +147,7 @@ từ khoảng cách trong R với mép mềm một texel, rồi blur Gaussian. K
   trên lưới nhỏ đó rồi nội suy song tuyến tính lên khi ghi vào field. Mép bóng mềm không có chi
   tiết nhỏ hơn hai texel để mất, còn chi phí chỉ bằng một phần tư. Bóng sắc hơn thế thì shader vẽ
   mép từ R chứ không từ các mức này (xem [Lớp nền](../README.md#bóng-đổ)). Đã so trên
-  silhouette quyển sách của OrganiCat: chênh lệch trung bình 0.5% ở mức sắc nhất (sigma 3.5 texel),
+  silhouette có đường bao gần hình chữ nhật: chênh lệch trung bình 0.5% ở mức sắc nhất (sigma 3.5 texel),
   lớn nhất 4% trên một dải mảnh dọc mép.
 - **Gần Gaussian bằng ba lượt box.** Mỗi mức là ba lượt box blur mỗi chiều, độ rộng chọn theo
   *Fast almost-Gaussian filtering* (Kutskir) để tổng phương sai gần bằng sigma² (độ rộng box là
@@ -165,7 +165,7 @@ từ khoảng cách trong R với mép mềm một texel, rồi blur Gaussian. K
 
 OPPO CPH2121 (Helio P90, PowerVR GM9446, OpenGL ES 3), Development Build, game khóa
 30 fps, đang quay màn hình để máy chậm thêm. Unity chỉ cấp 2 job worker trên 8 nhân. Mỗi lần
-chọn một nhóm sprite cỡ cái áo (khoảng 3.5 × 3 world) bằng `OutlineRenderer`, chất lượng `Exact`,
+chọn một nhóm sprite khoảng 3.5 × 3 world bằng `OutlineRenderer`, chất lượng `Exact`,
 độ trễ `Async`:
 
 | | `Resolution` 256 (64K pixel) | `Resolution` 512 (256K pixel) |
@@ -183,6 +183,9 @@ chậm chủ yếu vì chờ GPU trả mask về (2–4 frame), không vì dista
 
 `OutlineGraphic` đi cùng đường từ lúc có mask trở đi; phần riêng của nó là chép mesh của từng
 Graphic trước khi vẽ. Chưa đo trên máy thật.
+
+Người tái lập phép đo cần tự tạo workload cùng kích thước và ngân sách; bản ghi này
+không có số renderer, vertex hoặc asset silhouette để bảo đảm kết quả giống hệt.
 
 ## Độ chính xác và định dạng
 

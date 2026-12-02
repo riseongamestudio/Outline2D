@@ -9,8 +9,10 @@ namespace RiseOn.Outline2D {
         /// <summary>Color of the outline; its alpha is the outline's opacity. Applies at once, no new capture.</summary>
         Color Color { get; set; }
 
-        /// <summary>What captures cost and when they run. A new resolution or quality takes a new capture; frequency and<br/>
-        /// latency apply from the next one.</summary>
+        /// <summary>
+        /// Controls what captures cost and when they run.<br/>
+        /// A new resolution or quality takes a new capture; frequency and latency apply from the next one.
+        /// </summary>
         OutlinePerformanceProfile Performance { get; set; }
     }
 }
