@@ -55,7 +55,7 @@ project trước. Thiếu Odin thì project báo một lỗi từ `RiseOn.Outlin
     }
   ],
   "dependencies": {
-    "com.riseon.outline2d": "2.0.2"
+    "com.riseon.outline2d": "3.0.0"
   }
 }
 ```
