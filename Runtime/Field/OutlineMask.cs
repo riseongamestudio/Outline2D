@@ -103,7 +103,7 @@ namespace RiseOn.Outline2D {
         /// Draws once with the mask shader and with each outline material and reads a texel back, so the GPU programs and the readback path exist before the first capture needs them.
         /// </summary>
         public void Warm(params Material[] outlines) {
-            // A degenerate triangle: enough to build each program, with nothing rasterised.
+            // A degenerate triangle: enough to build each program, with nothing rasterized.
             var mesh = new Mesh { hideFlags = HideFlags.HideAndDontSave };
 
             mesh.SetVertices(new Vector3[3]);

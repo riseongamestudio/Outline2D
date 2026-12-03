@@ -6,6 +6,10 @@ Mọi thay đổi đáng kể của `com.riseon.outline2d` được ghi ở đâ
 
 ## [Unreleased]
 
+### Sửa
+
+- Người bảo trì đọc comment trong `OutlineMask` với chính tả Mỹ `rasterized`.
+
 ## [3.0.0] - 2026-12-03
 
 ### Sửa
