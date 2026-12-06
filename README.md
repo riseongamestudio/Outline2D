@@ -28,12 +28,13 @@ Package `com.riseon.outline2d`, namespace `RiseOn.Outline2D`.
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Inspector của component |
-| `com.riseon.utils` 3.0.0 | Tự cài theo `package.json` | `DirectionExt`, hướng của bóng đổ; `[SectionGroup]`, các mục của inspector |
+| `com.riseon.utils` 5.1.1 | Tự cài theo `package.json` | `DirectionExt`, hướng của bóng đổ; `[SectionGroup]`, các mục của inspector |
 | `com.unity.burst` 1.8.29 | Tự cài theo `package.json` | Distance transform và blur của bóng trên worker thread (chất lượng `Exact`) |
 | `com.unity.mathematics` 1.3.3 | Tự cài theo `package.json` | Đổi float sang half trong job |
 | `com.unity.render-pipelines.universal` 17.3.0 | Tự cài theo `package.json` | Shader viền của `OutlineRenderer` (URP), URP Global Settings giữ shader nội bộ |
 | `com.unity.ugui` 2.0.0 | Tự cài theo `package.json` | `OutlineGraphic` vẽ bằng một Graphic của uGUI |
-| LitMotion 2.0 trở lên, DOTween | Tùy chọn | Tween màu viền, xem [Adapter](Runtime/Adapters/README.md) |
+| LitMotion 2.0 trở lên | Tùy chọn; dev cài từ OpenUPM | Tween màu viền qua adapter LitMotion, xem [Adapter](Runtime/Adapters/README.md) |
+| DOTween | Tùy chọn; dev cài từ Demigiant | Tween màu viền qua adapter DOTween, xem [Adapter](Runtime/Adapters/README.md) |
 
 "Tự cài" là Package Manager tự lấy theo version từ Unity Registry và các registry khai
 trong manifest, cả khi cài pack bằng git URL. Odin không có trên UPM nên phải cài vào
@@ -55,7 +56,7 @@ project trước. Thiếu Odin thì project báo một lỗi từ `RiseOn.Outlin
     }
   ],
   "dependencies": {
-    "com.riseon.outline2d": "3.0.1"
+    "com.riseon.outline2d": "3.0.2"
   }
 }
 ```
