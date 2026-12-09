@@ -6,9 +6,13 @@ Mọi thay đổi đáng kể của `com.riseon.outline2d` được ghi ở đâ
 
 ## [Unreleased]
 
+## [3.0.3] - 2026-12-09
+
+- Dev cài Utils tối thiểu 5.1.3; heading lịch sử xác nhận bản đã phát hành.
+
 ## [3.0.2] - 2026-12-07
 
-### 3.0.2 (đề xuất)
+### 3.0.2
 
 - Dev cài dependency tối thiểu đã kiểm cùng pack: `com.riseon.utils` 5.1.1.
 - Người bảo trì giữ `.meta` của tooling ngoài Git theo PackageTemplate; metadata của asset trong package vẫn được theo dõi.

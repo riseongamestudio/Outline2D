@@ -28,7 +28,7 @@ Package `com.riseon.outline2d`, namespace `RiseOn.Outline2D`.
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Inspector của component |
-| `com.riseon.utils` 5.1.1 | Tự cài theo `package.json` | `DirectionExt`, hướng của bóng đổ; `[SectionGroup]`, các mục của inspector |
+| `com.riseon.utils` 5.1.3 | Tự cài theo `package.json` | `DirectionExt`, hướng của bóng đổ; `[SectionGroup]`, các mục của inspector |
 | `com.unity.burst` 1.8.29 | Tự cài theo `package.json` | Distance transform và blur của bóng trên worker thread (chất lượng `Exact`) |
 | `com.unity.mathematics` 1.3.3 | Tự cài theo `package.json` | Đổi float sang half trong job |
 | `com.unity.render-pipelines.universal` 17.3.0 | Tự cài theo `package.json` | Shader viền của `OutlineRenderer` (URP), URP Global Settings giữ shader nội bộ |
@@ -56,7 +56,7 @@ project trước. Thiếu Odin thì project báo một lỗi từ `RiseOn.Outlin
     }
   ],
   "dependencies": {
-    "com.riseon.outline2d": "3.0.2"
+    "com.riseon.outline2d": "3.0.3"
   }
 }
 ```
